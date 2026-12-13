@@ -38,8 +38,8 @@
 .snatch .group { padding: .74em .9em; position: relative; }
 .group + .group::before { content: ''; position: absolute; inset: 0 0 auto 2.3em; height: 1px; background: #262936; }
 .service { width: 100%; text-align: left; }
-button.service::after { content: ''; margin-left: auto; flex: none; width: 3em; height: 1.33em; border-radius: 2em; background: radial-gradient(ellipse 1.35em .87em at .98em 50%, #e3e3e5 61%, transparent 69%) #40424c; }
-.service[aria-checked=true]::after { background-position: right; transform: scaleX(-1); }
+button.service::after { content: ''; margin-left: auto; flex: none; width: 38px; height: 21px; border-radius: 30px; background: radial-gradient(circle at 10px 50%, #eaeff7 7.5px, transparent 8.5px) #464a57; }
+.service[aria-checked=true]::after { background: radial-gradient(circle at 28px 50%, #142833 7.5px, transparent 8.5px) var(--mint); }
 .service[aria-checked=false]::before { background: #707695; }
 .service[data-service=dns] small { color: #9fc7ee; }
 .service[data-service=vpn][aria-checked=true] small { color: var(--mint); }
