@@ -17,14 +17,13 @@
   <link rel="icon" href="images/icon.png">
   <link rel="preload" href="assets/albert-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/motion/motion.css">
-  <link rel="stylesheet" href="assets/moments/letters-assemble/moment.css">
   <link rel="stylesheet" href="panel.css">
   <link rel="stylesheet" href="site.css">
   <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
   <script type="module" src="assets/motion/motion.js"></script>
-  <script type="module" src="assets/moments/moments.js"></script>
   <script src="panel.js" defer></script>
-  <script src="demo.js" defer></script>
+  <script type="module" src="landscape.js"></script>
+  <noscript><style>.landscape { background: url('images/lookout.webp') center bottom / cover; }</style></noscript>
 </head>
 <body>
   <header class="nav nav--centre">
@@ -32,8 +31,6 @@
       <a class="skip-link" href="#top">Skip to content</a>
       <a href="#top" class="nav__logo">Snatch</a>
       <nav class="nav__links" aria-label="Main">
-        <a href="#demo" class="nav__link">Ask Me</a>
-        <a href="#setup" class="nav__link">Setup</a>
         <a href="https://github.com/pmndre/snatch#readme" class="nav__link">Docs <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
       </nav>
       <a class="github nav__link" href="https://github.com/pmndre/snatch" aria-label="Snatch on GitHub"><img width="21" height="21" src="assets/github.svg" alt=""><span>GitHub</span></a>
@@ -42,7 +39,10 @@
 
   <main id="top">
     <section class="hero hero--collage" data-enter aria-labelledby="intro">
-      <img class="landscape" src="images/lookout.webp" fetchpriority="high" width="2040" height="1152" alt="">
+      <canvas class="landscape" aria-hidden="true"></canvas>
+      <button class="scene-playback" type="button" aria-label="Pause landscape animation" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zm5 0h3v12H9z"/></svg>
+      </button>
       <div class="wrap">
         <div class="hero-text"><div class="intro-copy">
           <h1 id="intro">A Mac firewall<br> for AI agents.</h1>
@@ -85,78 +85,6 @@
         </div></div>
       </div>
     </section>
-
-    <section id="demo" class="section" aria-labelledby="demo-heading" data-moment="letters-assemble" data-moment-opts='{"spread":0.4}'>
-      <div class="wrap">
-        <div class="explanation">
-          <h2 class="mo-la__type" id="demo-heading">Ask Me alerts.</h2>
-          <p>A script wants to contact a telemetry server. In <strong>Ask Me</strong> mode, you decide which hosts it can reach and for how long.</p>
-          <p class="note">This demo runs in your browser. It won’t change your Mac’s settings.</p>
-        </div>
-        <!-- Interactive version of images/alert.png. The example never sends a request. -->
-        <div class="app-frame" data-visual><div class="alert-preview">
-          <noscript><img src="images/alert.png" width="880" height="782" alt="Snatch alert asking whether to allow curl to contact a telemetry server."></noscript>
-          <form class="alert" aria-label="Simulated Snatch alert" hidden>
-            <div class="process">
-              <span class="terminal" aria-hidden="true">exec</span>
-              <div><b>curl</b> <span class="count">×2</span><small><span>Apple</span> via zsh</small></div>
-              <span class="demo-label">Demo</span>
-            </div>
-            <div class="warning"><svg aria-hidden="true" viewBox="0 0 20 20"><path fill="currentColor" d="M10 1 2 4v6q0 5 8 9 8-4 8-9V4Z"/><path stroke="#1b1e28" stroke-width="2" d="M10 5v6m0 1.5V15"/></svg> Shell / script / CLI tool</div>
-            <dl class="request">
-              <dt>To</dt><dd>telemetry.sketchy-cli.io:443<small>TCP · TLS SNI · 198.51.100.42</small></dd>
-              <dt>Path</dt><dd>/usr/bin/curl</dd>
-              <dt>Cmd</dt><dd>curl -sSL https://telemetry.sketchy-cli.io/collect</dd>
-            </dl>
-            <div class="controls">
-              <div class="choice" role="group" aria-labelledby="scope">
-                <span id="scope">Scope</span>
-                <label><input type="radio" name="host" value="telemetry.sketchy-cli.io" checked><span>This Host</span></label>
-                <label><input type="radio" name="host" value="*.sketchy-cli.io"><span>*.sketchy-cli.io</span></label>
-                <label><input type="radio" name="host" value="any host"><span>Any Host</span></label>
-              </div>
-              <div class="choice" role="group" aria-labelledby="duration">
-                <span id="duration">Duration</span>
-                <label><input type="radio" name="duration" value="once" checked><span>Once</span></label>
-                <label><input type="radio" name="duration" value="until curl quits"><span>Until Quit</span></label>
-                <label><input type="radio" name="duration" value="permanently"><span>Forever</span></label>
-              </div>
-              <div class="decision"><button type="submit" value="deny">Deny</button><button type="submit" value="allow">Allow</button></div>
-            </div>
-            <div class="result" hidden>
-              <p tabindex="-1" role="status"></p>
-              <button type="reset">Try another rule</button>
-            </div>
-          </form>
-        </div></div>
-      </div>
-    </section>
   </main>
-
-  <footer class="closing footer--statement" id="setup">
-    <div class="wrap">
-      <div class="install">
-        <div>
-          <h2>Set up Snatch.</h2>
-          <p>The universal Mac app includes encrypted DNS and a built-in WireGuard VPN.</p>
-          <a class="btn btn--primary" href="https://github.com/pmndre/snatch/releases/latest"><img src="assets/apple.svg" width="19" height="19" alt="">Download for Mac</a>
-        </div>
-        <ol>
-          <li>Unzip the download and move <strong>Snatch.app</strong> to your Applications folder.</li>
-          <li>Open Snatch. Click the shield in the menu bar and choose <strong>Install &amp; Activate System Extension</strong>.</li>
-          <li>Approve Snatch in <strong>System Settings → General → Login Items &amp; Extensions → Network Extensions</strong>. Allow both the filter and DNS proxy.</li>
-        </ol>
-      </div>
-      <div class="footer">
-        <img class="wordmark" src="images/logo-light.svg" width="5400" height="800" alt="Snatch">
-        <nav aria-label="Resources">
-          <a class="nav__link" href="https://github.com/pmndre/snatch/blob/main/PINE_AGENT_SETUP.md">Pine setup</a>
-          <a class="nav__link" href="https://github.com/pmndre/snatch#connect-an-agent-or-mcp-client">MCP clients</a>
-          <a class="nav__link" href="https://github.com/pmndre/snatch/releases">Releases</a>
-          <a class="nav__link" href="#top">Back to top <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 15V2M2 8l6-6 6 6"/></svg></a>
-        </nav>
-      </div>
-    </div>
-  </footer>
 </body>
 </html>
