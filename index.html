@@ -11,7 +11,7 @@
   <meta property="og:title" content="Snatch — A Mac firewall for AI agents">
   <meta property="og:description" content="Choose which apps and scripts can connect to the internet, right from the Mac menu bar.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://snatch.pmnd.re/images/share.jpg">
+  <meta property="og:image" content="https://snatch.pmnd.re/images/share.jpg?v=0.5.7">
   <link rel="canonical" href="https://snatch.pmnd.re/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="images/icon.png">
@@ -57,30 +57,84 @@
           <div class="snatch" aria-label="Interactive Snatch preview with simulated connections" role="group" hidden>
             <div class="panel-head">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 1 3 4v9q0 5 9 10 9-5 9-10V4Zm0 2.5L5.4 5.7V12H12v8.2q6.6-4 6.6-7.5V12H12Z"/></svg>
-              <div><b>Snatch</b><small>Interactive preview</small></div>
+              <div><b>Snatch</b><small>v0.5.7</small></div>
               <span class="connected">Connected</span>
             </div>
-            <div class="segments modes" role="group" aria-label="Firewall mode">
-              <button aria-pressed="true">Pine</button><button aria-pressed="false">Ask Me</button><button aria-pressed="false">Ask All</button><button aria-pressed="false">Silent</button><button aria-pressed="false">Bypass</button>
+            <div class="mode-section">
+              <div class="segments modes" role="group" aria-label="Firewall mode">
+                <button aria-pressed="true"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M7 14h6v6H7zm0-7h6v6H7zM0 7h6v6H0zm7-7h13v13h-6V6H7z"/></svg>Pine</button>
+                <button aria-pressed="false">Ask Me</button><button aria-pressed="false">Ask All</button><button aria-pressed="false">Silent</button><button aria-pressed="false">Bypass</button>
+              </div>
+              <div id="mode-tip" role="tooltip" hidden><b></b><span></span><small>Active</small><p></p></div>
+              <p class="mode-hint">Signed apps run freely; Pine decides on suspicious traffic.</p>
             </div>
-            <p class="mode-hint">Pine reviews suspicious connections.</p>
-            <div class="traffic">
-              <div class="route"><b></b><svg viewBox="0 0 20 16" aria-hidden="true"><path d="M1 8h17m-6-6 6 6-6 6"/></svg><code></code></div>
-              <div class="response">
-                <span class="outcome"></span>
-                <div class="manual" hidden><button value="deny">Deny</button><button value="allow">Allow</button></div>
-                <button class="playback" aria-label="Pause incoming requests"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zm5 0h3v12H9z"/></svg></button>
+            <div class="pending" hidden>
+              PENDING <b>1</b>
+              <div class="request"><code>TCP</code><b>curl</b><small>telemetry.example:443</small>
+                <div><button value="once">Allow Once</button><button value="always">Always</button><button value="deny">Deny</button></div>
               </div>
             </div>
             <div class="services">
-              <button class="service" data-service="filter" type="button" role="switch" aria-checked="true" aria-label="Network filter"><span>Network Filter<small>Active</small></span></button>
-              <button class="service" data-service="dns" type="button" role="switch" aria-checked="true" aria-label="Encrypted DNS"><span>Encrypted DNS<small>9.9.9.9 · DoH</small></span></button>
-              <div class="segments dns" role="group" aria-label="DNS provider">
-                <button aria-pressed="true">Quad9 DoH</button><button aria-pressed="false">Quad9 DoT</button><button aria-pressed="false">Cloudflare DoH</button>
+              <div class="group">
+                <button class="service" data-service="filter" role="switch" aria-checked="true" aria-label="Network Filter"><span>Network Filter<small>Active</small></span></button>
               </div>
-              <button class="service" data-service="vpn" type="button" role="switch" aria-checked="true" aria-label="WireGuard VPN"><span>WireGuard VPN<small>ch-zrh-wg-001</small></span></button>
+              <div class="group">
+                <button class="service" data-service="dns" role="switch" aria-checked="true" aria-label="Encrypted DNS"><span>Encrypted DNS<small>9.9.9.9 · DoH</small></span></button>
+                <div class="segments dns" role="group" aria-label="DNS provider">
+                  <button aria-pressed="true">Quad9 DoH</button><button aria-pressed="false">Quad9 DoT</button><button aria-pressed="false">Cloudflare DoH</button>
+                </div>
+                <div class="subrow">
+                  <svg viewBox="0 0 16 20" fill="currentColor" aria-hidden="true"><path d="M2 13V5a1 1 0 0 1 2 0v5h1V2a1 1 0 0 1 2 0v8h1V1a1 1 0 0 1 2 0v9h1V3a1 1 0 0 1 2 0v9l1-2c1-2 3-1 2 1l-3 6c-3 5-11 3-11-4Z"/></svg>
+                  <span id="blocked">212.9k domains blocked</span>
+                  <details class="blocklists"><summary>Blocklists</summary>
+                    <div class="options">
+                      <label><input type="checkbox" value="128600" checked>HaGeZi Multi Light (128.6k)</label>
+                      <label><input type="checkbox" value="84300" checked>HaGeZi Threat Intel (84.3k)</label>
+                      <label><input type="checkbox" value="63500">OISD Small (63.5k)</label>
+                      <label><input type="checkbox" value="378200">HaGeZi Multi Pro (378.2k)</label>
+                      <hr><button id="refresh-lists">Refresh Blocklists Now</button>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <div class="group">
+                <button class="service" data-service="vpn" role="switch" aria-checked="true" aria-label="WireGuard VPN"><span>WireGuard VPN<small>ch-zrh-wg-001 · ↓42.8M ↑6.4M</small></span></button>
+                <div class="subrow endpoints">
+                  <span>4 endpoints available</span>
+                  <details><summary>Endpoints</summary>
+                    <div class="options">
+                      <div id="profiles"></div><hr>
+                      <button id="import-profile">Import .conf or .zip…</button>
+                      <button id="remove-profile"></button>
+                      <button id="remove-all"></button>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <div class="group pine-agent">
+                <div class="service"><span>Pine Agent<small>Connected (1 stream)</small></span>
+                  <button class="action" id="copy-pine" title="Copy the link to the Pine setup guide">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="5" width="8" height="10" rx="1.5"/><path d="M6 5V2q0-1 1-1h4l3 3v6q0 1-1 1h-3M10 1v4h4"/></svg><span>Copy Pine Info</span>
+                  </button>
+                </div>
+              </div>
             </div>
             <div class="totals"><span><b>9072</b>Allowed</span><span><b>14</b>Denied</span><span><b>1842</b>DNS</span><span><b>312</b>Rules</span></div>
+            <div class="panel-footer">
+              <button class="action" id="config"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="M1 4q0-2 2-2h5l2 2h7q2 0 2 2v8q0 2-2 2H3q-2 0-2-2ZM1 7h18"/></svg>Config</button>
+              <details><summary class="action"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M8 1h4l.5 2.4 1.4.6 2.2-1.3 2.1 2.6-1.4 2.1.6 1.4L19 9v3l-2.2.5-.6 1.4 1.2 2-2.4 2.2-2.1-1.4-1.4.6L11 19H8l-.5-2.2-1.4-.6-2 1.2L2 15l1.3-2.1-.6-1.4L1 11V8l2.2-.5.6-1.4-1.2-2L5 2l2.1 1.3.6-.3Z"/></svg>More</summary>
+                <div class="options">
+                  <label><input type="checkbox">Launch at Login</label>
+                  <label><input type="checkbox" checked>Auto-Connect VPN on Launch</label>
+                  <hr><button>Copy MCP Config</button><button>Copy Auth Token</button>
+                  <button>Open Config Folder</button><hr><button>Reinstall System Extension</button>
+                </div>
+              </details>
+              <button class="action" id="quit"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1v9M5 4a8 8 0 1 0 10 0"/></svg>Quit</button>
+            </div>
+            <div class="preview-note" hidden><p></p><button class="action">Close</button></div>
+          </div>
+          <button class="reopen" hidden>Reopen Snatch preview</button>
           </div>
         </div></div>
       </div>
