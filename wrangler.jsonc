@@ -1,0 +1,14 @@
+{
+  "name": "snatch-website",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": false,
+  "assets": {
+    "directory": "."
+  },
+  "routes": [
+    {
+      "pattern": "snatch.pmnd.re",
+      "custom_domain": true
+    }
+  ]
+}
