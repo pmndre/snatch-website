@@ -1,7 +1,7 @@
 import { random, clamp, noise, layer, rect, line, mountains, banks, foreground } from './landscape-art.js';
 
 const { sin, round, floor, min, max, PI } = Math;
-const canvas = document.querySelector('.landscape');
+const scene = document.querySelector('.landscape');
 const playback = document.querySelector('.scene-playback');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const wrap = (x, length) => x - floor(x / length) * length;
@@ -150,12 +150,15 @@ function wind(c, trees, time) {
   }
 }
 
-function compose(c, width, height) {
+function compose(width, height) {
   const stacked = width <= 960;
-  const w = stacked ? round(width * .7) : clamp(round(540 * width / height), 630, 1440);
-  const h = stacked ? round(height * .7) : 540;
-  const scale = stacked ? clamp(w / 660, .46, .95) : 1;
-  const Y = units => h + round((units - 540) * scale);
+  const viewW = stacked ? round(width * .7) : clamp(round(540 * width / height), 630, 1440);
+  const viewH = stacked ? round(height * .7) : 540;
+  const scale = stacked ? clamp(viewW / 660, .46, .95) : 1;
+  // Paint beyond the viewport so a camera move never uncovers a bare edge.
+  const padX = round(8 * scale), padY = round(4 * scale);
+  const w = viewW + 2 * padX, h = viewH + 2 * padY;
+  const Y = units => viewH + padY + round((units - 540) * scale);
   const ridgeY = Y(335), horizon = Y(481);
   const terrain = layer(w, h - ridgeY);
   const shore = layer(w, h - ridgeY);
@@ -166,44 +169,96 @@ function compose(c, width, height) {
   const water = lake(w, h, horizon, terrain.canvas, ridgeY, reflection);
   // On tablets, set the lookout just left of the centered app panel.
   const towerX = stacked && width >= 640 ? min(.232, .5 - 194 / width - .069) : .232;
-  const { trees, beacon } = foreground(hill, w, Y, scale, towerX);
-  const sky = clouds(w, Y, scale);
-  canvas.width = w;
-  canvas.height = h;
-  c.imageSmoothingEnabled = false;
-  const blue = c.createLinearGradient(0, 0, 0, horizon);
-  blue.addColorStop(0, '#daf1f9');
-  blue.addColorStop(.67, '#def5f8');
-  blue.addColorStop(1, '#e4f8ef');
-  return time => {
-    rect(c, blue, 0, 0, w, h);
-    for (const { sprite, x, y, speed } of sky) {
-      const left = wrap(x + speed * time + sprite.width, w + sprite.width) - sprite.width;
-      c.drawImage(sprite, round(left), y);
+  const { trees, beacon } = foreground(hill, w, h, Y, scale, (padX + viewW * towerX) / w);
+  // Enlarge each strip once with nearest-neighbor sampling. The compositor
+  // can then slide those crisp pixels by fractions of a screen pixel.
+  const sx = width / viewW, sy = height / viewH;
+  const ratio = min(devicePixelRatio, 4 / max(sx, sy));
+  const planes = [];
+  function plane(source, depth, top = ridgeY, drift) {
+    const surface = layer(round(source.width * sx * ratio), round(source.height * sy * ratio));
+    const el = surface.canvas;
+    el.style.width = `${source.width * sx / width * 100}%`;
+    el.style.height = `${source.height * sy / height * 100}%`;
+    el.style.left = `${-padX / viewW * 100}%`;
+    el.style.top = `${(top - padY) / viewH * 100}%`;
+    surface.imageSmoothingEnabled = false;
+    surface.globalCompositeOperation = 'copy';
+    planes.push({ el, depth, drift });
+    return () => surface.drawImage(source, 0, 0, el.width, el.height);
+  }
+  for (const { sprite, x, y, speed } of clouds(w, Y, scale)) {
+    const drift = time => wrap(x + speed * time + sprite.width, w + sprite.width) - sprite.width;
+    plane(sprite, .12, y, drift)();
+  }
+  plane(terrain.canvas, .25)();
+  const effects = layer(w, h - ridgeY);
+  effects.translate(0, -ridgeY);
+  const paintLake = plane(effects.canvas, .45);
+  const paintBirds = plane(effects.canvas, .58);
+  const paintHill = plane(effects.canvas, .75);
+  const paintTrees = plane(effects.canvas, 1);
+  scene.style.background = `linear-gradient(#daf1f9, #def5f8 ${67 * horizon / viewH}%, #e4f8ef ${100 * horizon / viewH}%)`;
+  scene.replaceChildren(...planes.map(({ el }) => el));
+
+  let lit, lastPaint = -Infinity;
+  return (time, camera) => {
+    for (const { el, depth, drift } of planes) {
+      const x = (camera.x * padX * depth + (drift ? drift(time) : 0)) * sx;
+      const y = camera.y * padY * depth * sy;
+      el.style.transform = `translate3d(${x}px,${y}px,0)`;
     }
-    c.drawImage(terrain.canvas, 0, 0, w, horizon - ridgeY, 0, ridgeY, w, horizon - ridgeY);
-    water(c, time);
-    c.drawImage(shore.canvas, 0, ridgeY);
-    flock(c, w, scale, Y, time);
-    c.drawImage(hill.canvas, 0, ridgeY);
-    if (time % 4.8 > 4.53) {
-      rect(c, '#ff683b', beacon[0] - 1, beacon[1] - 1, 3, 2);
-      rect(c, '#fffbc6', ...beacon);
+    // Only the hand-animated sprites need repainting. Keep their cadence
+    // independent of the display clock, including on 120 Hz screens.
+    const step = floor(time * 30);
+    if (step === lastPaint) return;
+    lastPaint = step;
+    effects.clearRect(0, ridgeY, w, h - ridgeY);
+    water(effects, time);
+    effects.drawImage(shore.canvas, 0, ridgeY);
+    paintLake();
+    effects.clearRect(0, ridgeY, w, h - ridgeY);
+    flock(effects, w, scale, Y, time);
+    paintBirds();
+    const flash = time % 4.8 > 4.53;
+    if (lit !== flash) {
+      lit = flash;
+      effects.clearRect(0, ridgeY, w, h - ridgeY);
+      effects.drawImage(hill.canvas, 0, ridgeY);
+      if (lit) {
+        rect(effects, '#ff683b', beacon[0] - 1, beacon[1] - 1, 3, 2);
+        rect(effects, '#fffbc6', ...beacon);
+      }
+      paintHill();
     }
-    wind(c, trees, time);
+    effects.clearRect(0, ridgeY, w, h - ridgeY);
+    wind(effects, trees, time);
+    paintTrees();
   };
 }
 
-function start(c) {
+function start() {
   let draw, frame, last, elapsed = 0, visible = false, paused = reduced.matches;
+  const camera = { x: 0, y: 0 };
+  let targetX = 0, targetY = 0;
+  function center() { targetX = targetY = 0; }
+  window.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || paused || reduced.matches) return;
+    targetX = clamp(1 - 2 * event.clientX / innerWidth, -1, 1);
+    targetY = clamp(1 - 2 * event.clientY / innerHeight, -1, 1);
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', center);
+  window.addEventListener('blur', center);
+
   function tick(now) {
     if (last === undefined) last = now;
-    // 24 fps suits the pixel grid. Keep time independent of refresh rate.
-    if (now - last >= 1000 / 24 - .5) {
-      elapsed += min(now - last, 120) / 1000;
-      last = now;
-      draw(elapsed);
-    }
+    const dt = min(now - last, 64) / 1000;
+    const ease = 1 - Math.exp(-dt / .16);
+    camera.x += (targetX - camera.x) * ease;
+    camera.y += (targetY - camera.y) * ease;
+    elapsed += dt;
+    last = now;
+    draw(elapsed, camera);
     frame = requestAnimationFrame(tick);
   }
   function sync() {
@@ -212,29 +267,36 @@ function start(c) {
     playback.setAttribute('aria-label', paused ? 'Play landscape animation' : 'Pause landscape animation');
     playback.querySelector('path').setAttribute('d', paused ? 'M3 2v12l11-6Z' : 'M4 2h3v12H4zm5 0h3v12H9z');
     if (draw && visible && !paused && !document.hidden) frame = requestAnimationFrame(tick);
+    else center();
   }
   let resizeTimer, previousWidth, previousHeight;
   new ResizeObserver(([{ contentRect: { width, height } }]) => {
     clearTimeout(resizeTimer);
     if (width < 2 || height < 2 || (width === previousWidth && height === previousHeight)) return;
     function rebuild() {
-      draw = compose(c, width, height);
+      draw = compose(width, height);
       previousWidth = width;
       previousHeight = height;
-      draw(elapsed);
+      draw(elapsed, camera);
       playback.hidden = false;
       sync();
     }
     // Keep the last frame edge to edge while a window is being dragged.
     if (draw) resizeTimer = setTimeout(rebuild, 110);
     else rebuild();
-  }).observe(canvas);
-  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(canvas);
+  }).observe(scene);
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(scene);
   document.addEventListener('visibilitychange', sync);
-  reduced.addEventListener('change', () => { paused = reduced.matches; sync(); });
+  reduced.addEventListener('change', () => {
+    paused = reduced.matches;
+    if (paused) {
+      camera.x = camera.y = 0;
+      draw?.(elapsed, camera);
+    }
+    sync();
+  });
   playback.addEventListener('click', () => { paused = !paused; sync(); });
 }
 
-const context = canvas.getContext('2d', { alpha: false });
-if (context) start(context);
-else canvas.style.background = "url('images/lookout.webp') center bottom / cover";
+if (document.createElement('canvas').getContext('2d')) start();
+else scene.style.background = "url('images/lookout.webp') center bottom / cover";

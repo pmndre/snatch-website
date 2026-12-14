@@ -245,7 +245,7 @@ function banks(c, w, Y, scale) {
   return reflection.canvas;
 }
 
-function foreground(c, w, Y, scale, towerX) {
+function foreground(c, w, h, Y, scale, towerX) {
   const rand = random(91);
   const deckX = round(w * towerX), deckY = Y(427);
   const s = min(scale, w / 720);
@@ -256,7 +256,7 @@ function foreground(c, w, Y, scale, towerX) {
   const ground = x => Y(profile(hill, x / w)) + round((noise(x / 15, 11) - .5) * 9);
   for (let x = 0; x < w; x++) {
     const y = ground(x);
-    rect(c, '#051229', x, y, 1, max(0, Y(540) - y));
+    rect(c, '#051229', x, y, 1, max(0, h - y));
   }
   for (let i = 0; i < 3; i++) {
     const length = deckX - round(17 * s);
